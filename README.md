@@ -91,11 +91,89 @@ export OPENAI_BASE_URL="..."      # your provider's endpoint; defaults to OpenRo
 export TAVILY_API_KEY="..."       # only for GAIA's SEARCH and BROWSE tools
 ```
 
-Benchmark data is not redistributed here. Fetch it into the paths the scripts expect:
+### Benchmark data
 
-- **GAIA** -- gated on Hugging Face (`gaia-benchmark/GAIA`). Put the split JSONL files under `data/gaia/`, one JSON object per line with at least `task_id`, `Question` and `Final answer`.
-- **HotpotQA** -- under `env/lang_benchmark/HotPotQA/`.
-- **LOCOMO** -- clone [snap-research/LoCoMo](https://github.com/snap-research/LoCoMo) into `env/locomo/`; the loader reads `env/locomo/data/locomo10.json`. See `configs/locomo/SPLIT_STATS.md` for the split.
+Benchmark data is not redistributed here (`data/` and `env/` are git-ignored).
+Fetch each dataset you need into the path its loader expects. Running a script
+without the data fails fast with a `FileNotFoundError` naming the missing path.
+
+**HotpotQA** (`scripts/train_hotpotqa.py`, `scripts/eval_hotpotqa.py`)
+
+The loader reads the official dev-distractor JSON, and the metrics load the
+official `hotpot_evaluate_v1.py` scorer from a checkout of the
+[hotpotqa/hotpot](https://github.com/hotpotqa/hotpot) repo:
+
+```bash
+mkdir -p env/lang_benchmark/HotPotQA
+curl -L -o env/lang_benchmark/HotPotQA/hotpot_dev_distractor_v1.json \
+  http://curtis.ml.cmu.edu/datasets/hotpot/hotpot_dev_distractor_v1.json
+git clone https://github.com/hotpotqa/hotpot.git env/lang_benchmark/HotPotQA/hotpot
+```
+
+Expected layout:
+
+```
+env/lang_benchmark/HotPotQA/
+├── hotpot_dev_distractor_v1.json     # 7,405 questions (~45 MB)
+└── hotpot/hotpot_evaluate_v1.py      # official EM / F1 scorer
+```
+
+`--n-train / --n-val / --n-test` slice the file sequentially from the top.
+If the CMU mirror is down, export the `distractor` config, `validation` split
+of the Hugging Face `hotpot_qa` dataset to a JSON list with the same fields
+(`_id`, `question`, `answer`, `context`, `level`, `type`); the loader also
+accepts a `tasks.jsonl` in the same directory with `question`, `context` and
+`ground_truth` keys.
+
+**LOCOMO** (`scripts/train_locomo.py`, `scripts/eval_locomo.py`)
+
+Clone the upstream repo; the loader reads `env/locomo/data/locomo10.json` and
+the metrics import the official F1 from `env/locomo/task_eval/evaluation.py`:
+
+```bash
+git clone https://github.com/snap-research/LoCoMo.git env/locomo
+```
+
+The 2/2/6 conversation split (train/val/test, `split_seed=42`) is documented in
+`configs/locomo/SPLIT_STATS.md`.
+
+**GAIA** (`scripts/train_gaia.py`, `scripts/eval_gaia.py`)
+
+GAIA is gated on Hugging Face: accept the terms at
+[gaia-benchmark/GAIA](https://huggingface.co/datasets/gaia-benchmark/GAIA),
+then download the validation split and its attachments:
+
+```bash
+pip install -U "huggingface_hub[cli]"
+huggingface-cli login
+huggingface-cli download gaia-benchmark/GAIA --repo-type dataset \
+  --include "2023/validation/*" --local-dir data/gaia/raw
+```
+
+The scripts take any JSONL of GAIA items (one JSON object per line, with at
+least `task_id`, `Question`, `Final answer`, and `file_name` / `file_path` for
+attached files). Build your own splits from the raw metadata, for example:
+
+```bash
+python - <<'PY'
+import json, random, shutil
+from pathlib import Path
+raw = Path("data/gaia/raw/2023/validation")
+out = Path("data/gaia"); out.mkdir(exist_ok=True)
+items = [json.loads(l) for l in (raw / "metadata.jsonl").read_text().splitlines() if l.strip()]
+for it in items:                      # copy attachments next to the JSONL
+    if it.get("file_name"):
+        shutil.copy(raw / it["file_name"], out / it["file_name"])
+        it["file_path"] = it["file_name"]
+random.Random(42).shuffle(items)
+for name, chunk in [("train100", items[:100]), ("test65", items[100:165])]:
+    (out / f"{name}.jsonl").write_text("".join(json.dumps(i) + "\n" for i in chunk))
+PY
+```
+
+Attachments are resolved relative to `data/gaia/` via each item's `file_path`.
+The defaults are `data/gaia/train100.jsonl` for training and
+`data/gaia/test65.jsonl` for evaluation; override with `--train` / `--input`.
 
 ### Minimal Example
 
