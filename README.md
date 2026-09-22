@@ -99,15 +99,15 @@ without the data fails fast with a `FileNotFoundError` naming the missing path.
 
 **HotpotQA** (`scripts/train_hotpotqa.py`, `scripts/eval_hotpotqa.py`)
 
-The loader reads the official dev-distractor JSON, and the metrics load the
-official `hotpot_evaluate_v1.py` scorer from a checkout of the
-[hotpotqa/hotpot](https://github.com/hotpotqa/hotpot) repo:
+One command fetches the dev-distractor split from the Hugging Face mirror
+(`hotpotqa/hotpot_qa`, `distractor` / `validation`), rewrites it to the
+original `hotpot_dev_distractor_v1.json` format, and clones the
+[hotpotqa/hotpot](https://github.com/hotpotqa/hotpot) repo for the official
+EM / F1 scorer that the metrics import:
 
 ```bash
-mkdir -p env/lang_benchmark/HotPotQA
-curl -L -o env/lang_benchmark/HotPotQA/hotpot_dev_distractor_v1.json \
-  http://curtis.ml.cmu.edu/datasets/hotpot/hotpot_dev_distractor_v1.json
-git clone https://github.com/hotpotqa/hotpot.git env/lang_benchmark/HotPotQA/hotpot
+pip install pyarrow
+python scripts/fetch_hotpotqa.py
 ```
 
 Expected layout:
@@ -119,10 +119,11 @@ env/lang_benchmark/HotPotQA/
 ```
 
 `--n-train / --n-val / --n-test` slice the file sequentially from the top.
-If the CMU mirror is down, export the `distractor` config, `validation` split
-of the Hugging Face `hotpot_qa` dataset to a JSON list with the same fields
-(`_id`, `question`, `answer`, `context`, `level`, `type`); the loader also
-accepts a `tasks.jsonl` in the same directory with `question`, `context` and
+The original download at
+`http://curtis.ml.cmu.edu/datasets/hotpot/hotpot_dev_distractor_v1.json` is
+the same file and works if you already have it; the CMU host is often
+unreachable, which is why the script uses the mirror. The loader also accepts
+a `tasks.jsonl` in the same directory with `question`, `context` and
 `ground_truth` keys.
 
 **LOCOMO** (`scripts/train_locomo.py`, `scripts/eval_locomo.py`)
