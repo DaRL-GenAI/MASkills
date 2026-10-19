@@ -167,7 +167,7 @@ class LanguageTaskConfig(BaseConfig):
     task_type: str = "qa"  # "qa" | "math" | "coding"
     benchmark_path: str = ""
     data_limit: Optional[int] = None
-    judge_model: str = "openai/gpt-5.1"
+    judge_model: str = "gpt-5.1"
     code_timeout: float = 10.0
     optimizer_workers: int = 1
 

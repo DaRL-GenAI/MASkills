@@ -11,9 +11,9 @@ from __future__ import annotations
 
 import os
 
-#: Model names are given in ``provider/model`` form, so the default endpoint is
-#: OpenRouter. An explicit OPENAI_BASE_URL always wins.
-DEFAULT_BASE_URL = "https://openrouter.ai/api/v1"
+#: The default endpoint is the OpenAI API. An explicit OPENAI_BASE_URL always
+#: wins; point it at OpenRouter or another gateway for non-OpenAI models.
+DEFAULT_BASE_URL = "https://api.openai.com/v1"
 
 
 def require_api_keys(tavily: bool = False) -> None:
@@ -30,8 +30,8 @@ def require_api_keys(tavily: bool = False) -> None:
 
     if not os.environ.get("OPENAI_API_KEY"):
         raise SystemExit(
-            "OPENAI_API_KEY is not set. Export your OpenRouter key first:\n"
-            "  export OPENAI_API_KEY=<your-openrouter-key>"
+            "OPENAI_API_KEY is not set. Export your API key first:\n"
+            "  export OPENAI_API_KEY=<your-api-key>"
         )
     if tavily and not os.environ.get("TAVILY_API_KEY"):
         raise SystemExit(

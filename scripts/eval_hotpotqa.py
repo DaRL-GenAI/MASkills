@@ -23,7 +23,7 @@ PROJECT_ROOT = Path(__file__).resolve().parent.parent
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
-os.environ.setdefault("OPENAI_BASE_URL", "https://openrouter.ai/api/v1")
+os.environ.setdefault("OPENAI_BASE_URL", "https://api.openai.com/v1")
 
 import maskills  # noqa: E402
 from maskills.config.base import LanguageTaskConfig, LLMConfig  # noqa: E402
@@ -39,7 +39,7 @@ def build_parser() -> argparse.ArgumentParser:
                         f"or '{env_eval.EMPTY}' for the no-skills floor")
     p.add_argument("--benchmark-path",
                    default=str(PROJECT_ROOT / "env" / "lang_benchmark" / "HotPotQA"))
-    p.add_argument("--model", default="openai/gpt-4o-mini")
+    p.add_argument("--model", default="gpt-4o-mini")
     p.add_argument("--workers", type=int, default=32)
     p.add_argument("--limit", type=int, default=0,
                    help="cap the test pool to this many tasks (deterministic head)")

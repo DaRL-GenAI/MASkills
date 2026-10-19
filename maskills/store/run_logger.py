@@ -50,7 +50,7 @@ class RunLogger:
     def iteration_end(self, iteration: int, stats: dict):
         self._logger.info(
             f"Iteration {iteration} done | "
-            f"avg_reward={stats.get('avg_reward', 0):.3f} | "
+            f"avg_reward={stats.get('train_avg_reward', stats.get('avg_reward', 0)):.3f} | "
             f"tokens={stats.get('total_tokens', 0)} | "
             f"cost=${stats.get('cost_usd', 0):.4f}"
         )

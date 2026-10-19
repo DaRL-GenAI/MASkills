@@ -63,8 +63,8 @@ def build_parser() -> argparse.ArgumentParser:
                            "(default: data/maskills_<topology>)")
 
     models = p.add_argument_group("models")
-    models.add_argument("--actor-model", default="openai/gpt-4o")
-    models.add_argument("--optimizer-model", default="openai/gpt-5.1")
+    models.add_argument("--actor-model", default="gpt-4o")
+    models.add_argument("--optimizer-model", default="gpt-5.1")
     models.add_argument("--optimizer-temp", type=float, default=0.5)
     models.add_argument("--workers", type=int, default=4)
     models.add_argument("--max-tokens", type=int, default=1500)

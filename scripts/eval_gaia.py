@@ -54,7 +54,7 @@ def build_parser() -> argparse.ArgumentParser:
                         "syntax and answer contract but no task knowledge."
                    .format(EMPTY=EMPTY))
     p.add_argument("--input", default="data/gaia/test65.jsonl")
-    p.add_argument("--model", default="openai/gpt-4o")
+    p.add_argument("--model", default="gpt-4o")
     p.add_argument("--workers", type=int, default=4)
     p.add_argument("--limit", type=int, default=0,
                    help="cap the test pool to this many tasks (deterministic head)")

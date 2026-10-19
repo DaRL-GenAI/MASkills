@@ -27,7 +27,7 @@ PROJECT_ROOT = Path(__file__).resolve().parent.parent
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
-os.environ.setdefault("OPENAI_BASE_URL", "https://openrouter.ai/api/v1")
+os.environ.setdefault("OPENAI_BASE_URL", "https://api.openai.com/v1")
 
 from maskills.experiments import locomo_percat  # noqa: E402
 

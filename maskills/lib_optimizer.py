@@ -51,8 +51,8 @@ from typing import Dict, List
 
 from openai import OpenAI
 
-# Default optimizer routing — gpt-5.1 via OpenRouter
-OPTIMIZER_MODEL = os.environ.get("MASKILLS_OPTIMIZER_MODEL", "openai/gpt-5.1")
+# Default optimizer model — gpt-5.1 via the OpenAI API
+OPTIMIZER_MODEL = os.environ.get("MASKILLS_OPTIMIZER_MODEL", "gpt-5.1")
 
 
 SYSTEM_PROMPT = """\

@@ -3,7 +3,7 @@
 
 Relative to the plain rollout it adds:
 - ``--input``  any JSONL of GAIA items (e.g. ``test65.jsonl``)
-- ``--model``  any OpenAI/OpenRouter chat model (e.g. ``openai/gpt-4o``)
+- ``--model``  any OpenAI-compatible chat model (e.g. ``gpt-4o``)
 - ``--workers`` parallel inference threads
 - attachment handling: text inline, xlsx→markdown, pdf→per-page text,
   docx/pptx→text, png/jpg→image_url for vision models, audio→fallback note
@@ -11,7 +11,7 @@ Relative to the plain rollout it adds:
 Usage:
     OPENAI_API_KEY=<key> python -m maskills.envs.gaia.single_agent \
         --input data/gaia/test65.jsonl \
-        --model openai/gpt-4o \
+        --model gpt-4o \
         --workers 6 \
         --out data/gaia/test65_gpt4o.jsonl
 """
@@ -394,8 +394,8 @@ def main():
                          "SKILL.md and one sub-directory per sub-skill")
     ap.add_argument("--input", type=str, required=True,
                     help="JSONL of GAIA items")
-    ap.add_argument("--model", type=str, default="openai/gpt-4o",
-                    help="OpenRouter chat model ID")
+    ap.add_argument("--model", type=str, default="gpt-4o",
+                    help="chat model ID")
     ap.add_argument("--out", type=str, default="",
                     help="results JSONL (default: derived from --input)")
     ap.add_argument("--workers", type=int, default=6)

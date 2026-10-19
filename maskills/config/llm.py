@@ -74,12 +74,12 @@ PREDEFINED_MODELS: Dict[str, LLMConfig] = {
         input_price_per_million=0.15, output_price_per_million=0.60,
     ),
     'gpt-3.5-turbo': LLMConfig(
-        name='gpt-3.5-turbo', model_string='openai/gpt-3.5-turbo',
+        name='gpt-3.5-turbo', model_string='gpt-3.5-turbo',
         api_key_env_var='OPENAI_API_KEY', is_multimodal=False, max_tokens=4096,
         input_price_per_million=0.5, output_price_per_million=1.5,
     ),
     'gpt-5.1': LLMConfig(
-        name='gpt-5.1', model_string='openai/gpt-5.1',
+        name='gpt-5.1', model_string='gpt-5.1',
         api_key_env_var='OPENAI_API_KEY', is_multimodal=True, max_tokens=8192,
         input_price_per_million=10.0, output_price_per_million=30.0,
     ),

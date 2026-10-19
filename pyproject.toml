@@ -42,8 +42,9 @@ Repository = "https://github.com/DaRL-GenAI/MASkills"
 # tools speak to Tavily over urllib and need only TAVILY_API_KEY.
 gaia = ["openpyxl", "pdfplumber", "python-docx", "python-pptx"]
 # HotpotQA / MATH / HumanEval: F1 and BLEU metrics, the sympy sandbox, and the
-# MediaWiki search client behind the wiki search tool.
-language = ["nltk", "sympy", "requests"]
+# MediaWiki search client behind the wiki search tool, and pyarrow for
+# scripts/fetch_hotpotqa.py.
+language = ["nltk", "sympy", "requests", "pyarrow"]
 # Training-curve figures (scripts/plot_training_curves.py).
 analysis = ["matplotlib", "numpy"]
 all = ["maskills[gaia,language,analysis]"]

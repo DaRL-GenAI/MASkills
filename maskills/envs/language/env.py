@@ -77,7 +77,7 @@ class LanguageTaskEnv(BaseEnvironment):
         self.llm_client = LLMClient(llm)
 
         # Reward evaluator
-        judge_model = getattr(config, "judge_model", "openai/gpt-5.1")
+        judge_model = getattr(config, "judge_model", "gpt-5.1")
         code_timeout = getattr(config, "code_timeout", 10.0)
         self.reward_gen = VerifiedRewardGenerator(
             judge_model=judge_model, code_timeout=code_timeout,

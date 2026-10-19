@@ -17,11 +17,11 @@ Loop:
      SEARCH/BROWSE calls), then back to agent_2 to finish.
 
 Usage:
-    OPENAI_API_KEY=<openrouter-key> \\
+    OPENAI_API_KEY=<openai-key> \\
     TAVILY_API_KEY=<tavily-key>     \\
         python -m maskills.envs.gaia.decentralized \\
             --input data/gaia/test65.jsonl \\
-            --model openai/gpt-4o \\
+            --model gpt-4o \\
             --workers 4 \\
             --out data/gaia/test65_dec.jsonl
 """
@@ -501,7 +501,7 @@ def main():
     ap.add_argument("--skills-dir", type=str, required=True,
                     help="skill library pair to run (must contain "
                          "agent_1/ and agent_2/ subdirs each with SKILL.md).")
-    ap.add_argument("--model", type=str, default="openai/gpt-4o")
+    ap.add_argument("--model", type=str, default="gpt-4o")
     ap.add_argument("--out", type=str, default="")
     ap.add_argument("--workers", type=int, default=4)
     ap.add_argument("--n", type=int, default=0)

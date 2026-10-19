@@ -5,13 +5,14 @@
 [![CI](https://github.com/DaRL-GenAI/MASkills/actions/workflows/ci.yml/badge.svg)](https://github.com/DaRL-GenAI/MASkills/actions/workflows/ci.yml)
 [![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?style=flat-square&logo=python&logoColor=white)](https://www.python.org/downloads/)
 [![License](https://img.shields.io/badge/License-MIT-blue?style=flat-square)](LICENSE)
+[![arXiv](https://img.shields.io/badge/arXiv-2609.02094-b31b1b?style=flat-square&logo=arxiv&logoColor=white)](https://arxiv.org/abs/2609.02094)
 [![EMNLP 2026](https://img.shields.io/badge/EMNLP-2026%20Findings-blueviolet?style=flat-square)](https://github.com/DaRL-GenAI/MASkills)
 
 <p align="center">
   <a href="https://github.com/DaRL-GenAI/MASkills"><img src="https://img.shields.io/github/stars/DaRL-GenAI/MASkills?style=for-the-badge&logo=github&logoColor=white&color=red" alt="GitHub Stars"></a>
 </p>
 
-[**Quick Start**](#quick-start) · [**Key Components**](#key-components) · [**Benchmarks**](#benchmarks) · [**Skill Format**](#skill-format) · [**Citation**](#citation) · [**FAQ**](#faq)
+[**Homepage**](https://darl-genai.github.io/LangMARL_homepage/) · [**Quick Start**](#quick-start) · [**Data Preparation**](#data-preparation) · [**Training and Evaluation**](#training-and-evaluation) · [**Key Components**](#key-components) · [**Benchmarks**](#benchmarks) · [**Skill Format**](#skill-format) · [**Citation**](#citation) · [**FAQ**](#faq)
 
 </div>
 
@@ -25,47 +26,27 @@ An LLM agent that learns from experience usually keeps what it has learned in on
 >
 > **[Aug 2026]** Paper accepted to **EMNLP 2026 Findings**.
 
-<!-- TODO: add the arXiv badge and link once the preprint is posted, here and in CITATION.cff. -->
+<!-- TODO: add the arXiv link (2609.02094) to CITATION.cff. -->
 
 ---
 
 ## Overview
 
-MASkills replaces the monolithic prompt with a **skill library**: a directory of `SKILL.md` files, each an independently addressable unit of task knowledge. Training acts on that structure rather than on one string.
+<p align="center">
+  <img src="assets/pipeline.png" alt="MASkills pipeline" width="100%">
+  <br><em>One MASkills iteration: agents execute their skills, an LLM critic assigns credit per agent and per invoked skill, the credit is aggregated and momentum-smoothed into edit directions, and typed operators update the library behind a validation gate.</em>
+</p>
 
-| Monolithic prompt optimization | MASkills |
-|---|---|
-| One prompt string | Skill library `K = {k_1, ..., k_m}`, each skill separately addressable |
-| An update rewrites the whole prompt | Typed operators act on one skill at a time |
-| Credit lands on the agent | Credit lands on the skills the trajectory actually invoked |
-| The prompt grows monotonically | **Consolidate** merges overlaps, **prune** retires dead weight |
-| A bad update is discovered later, if at all | A held-out validation gate rolls the candidate library back |
-| Knowledge is opaque | Every skill is a readable file with provenance and measured utility |
+MASkills replaces the monolithic prompt with a **skill library**: a directory of `SKILL.md` files in the [Anthropic Agent Skills format](https://agentskills.io/specification), each an independently addressable unit of task knowledge that can be read and edited by hand. Training acts on that structure rather than on one string.
 
-Four typed operators:
+| | Monolithic prompt optimization | MASkills |
+|---|---|---|
+| **Knowledge** | One opaque prompt string | Library `K = {k_1, ..., k_m}` of readable skills with provenance and measured utility |
+| **Update** | Rewrites the whole prompt, which only grows | Typed operators on one skill at a time: **induct** a skill from a recurring failure, **refine** one (`k <- k + dk`), **consolidate** overlaps, **prune** low-utility skills |
+| **Credit** | Lands on the agent | Lands on the skills the trajectory actually invoked |
+| **Bad updates** | Discovered later, if at all | A held-out validation gate rolls the candidate library back |
 
-| Operator | Effect |
-|---|---|
-| **Induct** | Propose a new sub-skill from a recurring failure pattern |
-| **Refine** | Edit one existing sub-skill, `k <- k + dk` |
-| **Consolidate** | Merge redundant or overlapping sub-skills |
-| **Prune** | Remove a sub-skill whose measured utility is low |
-
----
-
-## Features
-
-| Feature | Description |
-|---------|-------------|
-| **Discrete Skill Library** | Task knowledge as `SKILL.md` files in the [Anthropic Agent Skills format](https://agentskills.io/specification), readable and editable by hand |
-| **Four Typed Operators** | Induct, refine, consolidate and prune, each on its own cadence |
-| **Per-Skill Credit** | An episode's outcome is attributed to the skills its trajectory invoked, not to the agent as a whole |
-| **Validation Gate** | A candidate library is committed only if held-out reward does not regress beyond a tolerance |
-| **Three Benchmarks** | GAIA (tool use), HotpotQA (multi-hop QA), LOCOMO (long-term conversational memory) |
-| **Three Topologies** | `decentralized`, `centralized` and `hybrid`, settable on both training and evaluation |
-| **Optional Role Evolution** | The agent's role prompt can evolve alongside its skills, or stay fixed (the default) |
-| **Single or Paired Agents** | One library per agent, co-evolved -- retriever + reasoner, Researcher + Solver |
-| **Resumable Evaluation** | Results append per task id, so an interrupted sweep re-runs only what is missing |
+The release covers three benchmarks (GAIA tool use, HotpotQA multi-hop QA, LOCOMO long-term conversational memory) under `decentralized`, `centralized` and `hybrid` topologies, with single or paired agents that each co-evolve their own library (retriever + reasoner, Researcher + Solver). The role prompt can optionally evolve alongside the skills (it stays fixed by default), and evaluation is resumable: an interrupted sweep re-runs only the missing task ids.
 
 ---
 
@@ -77,27 +58,98 @@ Four typed operators:
 git clone https://github.com/DaRL-GenAI/MASkills.git
 cd MASkills
 
-pip install -e .                  # core library
-pip install -e ".[gaia]"          # + GAIA attachment parsing (xlsx / pdf / docx / pptx)
-pip install -e ".[language]"      # + HotpotQA / MATH / HumanEval metrics and tools
-pip install -e ".[all]"           # everything
+# Create and activate a Python 3.10+ environment, e.g. with uv (https://docs.astral.sh/uv/)
+uv venv --python 3.11 && source .venv/bin/activate
+
+uv pip install -e .                  # core library
+uv pip install -e ".[language]"      # + language tasks data fetch, metrics and tools (enough for the demo)
+uv pip install -e ".[gaia]"          # + GAIA attachment parsing (xlsx / pdf / docx / pptx)
+uv pip install -e ".[all]"           # everything
 ```
+
+Without uv, use any Python 3.10+ environment (venv, conda) and drop the `uv` prefix: `pip install -e ".[language]"`.
 
 Set your API key -- never hardcode it in a script:
 
 ```bash
 export OPENAI_API_KEY="sk-..."
-export OPENAI_BASE_URL="..."      # your provider's endpoint; defaults to OpenRouter
+export OPENAI_BASE_URL="..."      # optional; defaults to https://api.openai.com/v1
 export TAVILY_API_KEY="..."       # only for GAIA's SEARCH and BROWSE tools
 ```
 
-### Benchmark data
+### Demonstration
+
+One command trains a two-agent HotpotQA skill library for ten iterations (20 train / 50 val / 100 test questions). It downloads HotpotQA on the first run (~45 MB):
+
+```bash
+python scripts/demo.py
+```
+
+The trained libraries land under `experiments/runs/<run id>/skills_autogen/iter_<i>/<agent>/<skill_id>/SKILL.md`, next to the per-iteration metrics. Pass `--iters`, `--n-train`, `--n-val`, `--n-test` to change the run size, and `--model` / `--critic-model` to change the agents' and the critic's LLM.
+
+#### How the demo works
+
+`scripts/demo.py` is a short use of the library API. Its four steps map onto one training loop.
+
+**1. Configure the task.** `skill_evolution=True` turns on the discrete skill library and the four operators. `paradigm="central_credit"` makes the critic assign credit to each agent and to each skill it invoked, rather than one score for the whole team. `n_val` sets the held-out split the validation gate uses. As in the paper, the agents run on gpt-4o-mini while the critic and the operators run on gpt-5.1.
+
+```python
+import maskills
+
+config = maskills.LanguageTaskConfig(
+    task_type="qa",
+    paradigm="central_credit",
+    benchmark_path="env/lang_benchmark/HotPotQA",
+    n_train=20, n_val=50, n_test=100,
+    num_iterations=10,
+    eval_test_every_iter=True,
+    skill_evolution=True,
+    llm=maskills.LLMConfig.from_preset("gpt-4o-mini"),          # the agents
+    critic_llm=maskills.LLMConfig.from_preset("gpt-5.1"),       # credit assignment
+    optimizer_llm=maskills.LLMConfig.from_preset("gpt-5.1"),    # the four operators
+)
+```
+
+**2. Build the environment.** The language environment loads HotpotQA and runs two agents in sequence (`agent_1` -> `agent_2`, sharing a message pool), the default `decentralized` topology. Each agent starts with an empty skill library.
+
+```python
+env = maskills.make_env("language", config)
+```
+
+**3. Assemble the trainer.** `SkillCreditCritic` reads each trajectory together with the skills it invoked and attributes the outcome per skill. `SkillEvolutionOptimizer` turns that credit into operator calls on individual skills. `SkillEvolutionTrainer` runs the loop and the validation gate.
+
+```python
+trainer = maskills.SkillEvolutionTrainer(
+    config=config,
+    env=env,
+    critic=maskills.SkillCreditCritic(config),
+    optimizer=maskills.SkillEvolutionOptimizer(config.get_optimizer_llm()),
+)
+```
+
+**4. Train.** Iteration 0 scores the empty libraries on the test split as a baseline. Each later iteration rolls out on the training split, assigns credit, applies the operators due that iteration (refine every iteration, induct every 2nd, consolidate and prune every 3rd by default), and commits the candidate library only if its validation reward stays within `skill_eval_delta` (0.02) of the current one. With `eval_test_every_iter=True`, every iteration is also scored on the test split, giving a per-iteration test curve in `metrics/training_curve.jsonl`.
+
+```python
+trainer.train()
+```
+
+The same run can also be driven by a config file:
+
+```python
+maskills.train("configs/language_task/qa_hotpot_decentralized.json")
+```
+
+---
+
+## Data Preparation
 
 Benchmark data is not redistributed here (`data/` and `env/` are git-ignored).
 Fetch each dataset you need into the path its loader expects. Running a script
 without the data fails fast with a `FileNotFoundError` naming the missing path.
 
-**HotpotQA** (`scripts/train_hotpotqa.py`, `scripts/eval_hotpotqa.py`)
+### HotpotQA
+
+Used by `scripts/train_hotpotqa.py`, `scripts/eval_hotpotqa.py`.
 
 One command fetches the dev-distractor split from the Hugging Face mirror
 (`hotpotqa/hotpot_qa`, `distractor` / `validation`), rewrites it to the
@@ -126,7 +178,9 @@ unreachable, which is why the script uses the mirror. The loader also accepts
 a `tasks.jsonl` in the same directory with `question`, `context` and
 `ground_truth` keys.
 
-**LOCOMO** (`scripts/train_locomo.py`, `scripts/eval_locomo.py`)
+### LOCOMO
+
+Used by `scripts/train_locomo.py`, `scripts/eval_locomo.py`.
 
 Clone the upstream repo; the loader reads `env/locomo/data/locomo10.json` and
 the metrics import the official F1 from `env/locomo/task_eval/evaluation.py`:
@@ -138,7 +192,9 @@ git clone https://github.com/snap-research/LoCoMo.git env/locomo
 The 2/2/6 conversation split (train/val/test, `split_seed=42`) is documented in
 `configs/locomo/SPLIT_STATS.md`.
 
-**GAIA** (`scripts/train_gaia.py`, `scripts/eval_gaia.py`)
+### GAIA
+
+Used by `scripts/train_gaia.py`, `scripts/eval_gaia.py`.
 
 GAIA is gated on Hugging Face: accept the terms at
 [gaia-benchmark/GAIA](https://huggingface.co/datasets/gaia-benchmark/GAIA),
@@ -176,35 +232,9 @@ Attachments are resolved relative to `data/gaia/` via each item's `file_path`.
 The defaults are `data/gaia/train100.jsonl` for training and
 `data/gaia/test65.jsonl` for evaluation; override with `--train` / `--input`.
 
-### Minimal Example
+---
 
-```python
-import maskills
-
-config = maskills.LanguageTaskConfig(
-    task_type="qa",
-    paradigm="central_credit",
-    skill_evolution=True,
-    llm=maskills.LLMConfig.from_preset("gpt-4o-mini"),
-)
-
-env = maskills.make_env("language", config)
-trainer = maskills.SkillEvolutionTrainer(
-    config=config,
-    env=env,
-    critic=maskills.SkillCreditCritic(config),
-    optimizer=maskills.SkillEvolutionOptimizer(config.get_optimizer_llm()),
-)
-trainer.train()
-```
-
-Or train from a config file in one line:
-
-```python
-maskills.train("configs/language_task/qa_hotpot_decentralized.json")
-```
-
-### CLI Usage
+## Training and Evaluation
 
 Six entry points: train and evaluate, for each benchmark. Every one takes `--topology` and a skill-library flag, so a library can be trained under one topology and scored under another.
 
@@ -275,6 +305,11 @@ Rollout under K_i -> per-skill credit + residual -> aggregate to a gradient per 
 
 LOCOMO is additionally trained per question category, because a good skill for a temporal question looks nothing like one for a multi-hop question.
 
+<p align="center">
+  <img src="assets/training_curves.png" alt="MASkills training curves" width="100%">
+  <br><em>Test score per training iteration on each benchmark. Markers show the held-out validation score of each candidate library: green candidates were accepted, red ones were rolled back.</em>
+</p>
+
 ### Topologies
 
 | Topology | Shape |
@@ -340,27 +375,6 @@ On GAIA the role is the library's root `SKILL.md`, edited by a `refine` operatio
 
 ---
 
-## Configuration
-
-Skill evolution is driven by a handful of config fields, settable in JSON or as `overrides`:
-
-| Field | Default | Meaning |
-|---|---|---|
-| `skill_evolution` | `False` | Use the operators instead of a monolithic prompt rewrite |
-| `skill_eval_delta` | `0.02` | Validation gate slack; a candidate is kept while held-out reward stays within it |
-| `refine_every` | `1` | Cadence of each operator, in iterations. `0` disables that operator |
-| `induct_every` | `2` | |
-| `consolidate_every` | `3` | |
-| `prune_every` | `3` | |
-| `max_skills_per_agent` | `12` | Induction will not grow a library past this |
-| `hard_trajectory_threshold` | `0.5` | Reward at or below which a trajectory counts as induction evidence |
-| `evolve_role` | `False` | Whether the role prompt evolves alongside the skills |
-| `architecture` | `decentralized` | Agent topology |
-
-`MASKILLS_LLM_TIMEOUT`, `MASKILLS_LLM_MAX_RETRIES` and `MASKILLS_LLM_RETRY_BACKOFF` tune the client's retry behaviour.
-
----
-
 ## Extending to a New Benchmark
 
 Subclass `maskills.BaseEnvironment`, implement `reset`, `step`, `sample_tasks` and `collect_trajectory`, and register it:
@@ -394,7 +408,7 @@ maskills/                  # The library (pip-installable)
 ├── store/                 # Checkpointing, trajectory storage, logging
 └── cli/                   # `maskills train` entry point
 
-scripts/                   # Six entry points: train and evaluate x three benchmarks
+scripts/                   # demo.py, fetch_hotpotqa.py, and train / evaluate x three benchmarks
 configs/                   # Experiment configs, one per benchmark × paradigm
 tests/                     # Test suite (pytest)
 ```
@@ -421,7 +435,7 @@ Never put a literal key in a tracked file.
 <details>
 <summary><b>Which LLM backends work?</b></summary>
 
-Any OpenAI-compatible endpoint. Model names are given in `provider/model` form (`openai/gpt-4o`, `qwen/qwen-2.5-7b-instruct`) against the `base_url` you set, so OpenRouter, the OpenAI API, or any compatible gateway all work. `maskills.list_available_models()` lists the presets.
+Any OpenAI-compatible endpoint. The default is the OpenAI API (`https://api.openai.com/v1`) with OpenAI model names (`gpt-4o`, `gpt-5.1`). For other models, such as `qwen/qwen-2.5-7b-instruct` for the GAIA actor, set `OPENAI_BASE_URL` to [OpenRouter](https://openrouter.ai/api/v1) or another gateway and use that gateway's model names. GAIA's SEARCH tool uses Perplexity Sonar when the endpoint is OpenRouter and Tavily otherwise; `GAIA_SEARCH_BACKEND=tavily|sonar` overrides the choice. `maskills.list_available_models()` lists the presets.
 
 </details>
 
@@ -477,7 +491,7 @@ If MASkills is useful in your research, please cite:
 
 ## Acknowledgements
 
-MASkills builds on [LangMARL](https://github.com/DaRL-GenAI/LangMARL) for its language-space CTDE substrate, and on the [GAIA](https://huggingface.co/datasets/gaia-benchmark/GAIA), [HotpotQA](https://hotpotqa.github.io/) and [LOCOMO](https://github.com/snap-research/LoCoMo) benchmarks. Each keeps its own license.
+MASkills builds on [LangMARL](https://darl-genai.github.io/LangMARL_homepage/) for its language-space CTDE substrate, and on the [GAIA](https://huggingface.co/datasets/gaia-benchmark/GAIA), [HotpotQA](https://hotpotqa.github.io/) and [LOCOMO](https://github.com/snap-research/LoCoMo) benchmarks. Each keeps its own license.
 
 ---
 

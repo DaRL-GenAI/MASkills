@@ -82,7 +82,7 @@ VERDICT: INCORRECT
 class VerifiedRewardGenerator(BaseReward):
     """Compute verified rewards: LLM-as-judge for QA/Math, execution for Coding."""
 
-    def __init__(self, judge_model: str = "openai/gpt-5.1", code_timeout: float = 10.0,
+    def __init__(self, judge_model: str = "gpt-5.1", code_timeout: float = 10.0,
                  qa_reward_metric: str = "f1"):
         """
         Args:

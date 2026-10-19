@@ -543,7 +543,7 @@ class PolicyGradientOptimizer(BaseOptimizer):
             "model": self._model,
             "messages": [{"role": "user", "content": prompt}],
         }
-        if "o1" in model_lower or "o3" in model_lower:
+        if "o1" in model_lower or "o3" in model_lower or "gpt-5" in model_lower:
             params["max_completion_tokens"] = max_tokens
         else:
             params["max_tokens"] = max_tokens

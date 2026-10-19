@@ -18,7 +18,7 @@ from typing import Dict, List
 
 from openai import OpenAI
 
-OPTIMIZER_MODEL = os.environ.get("MASKILLS_OPTIMIZER_MODEL", "openai/gpt-5.1")
+OPTIMIZER_MODEL = os.environ.get("MASKILLS_OPTIMIZER_MODEL", "gpt-5.1")
 
 
 SYSTEM_PROMPT = """\

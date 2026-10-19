@@ -20,11 +20,11 @@ Tools:
                       (swap ``run_python_local`` for a Riza call to upgrade)
 
 Usage:
-    OPENAI_API_KEY=<openrouter-key> \\
+    OPENAI_API_KEY=<openai-key> \\
     TAVILY_API_KEY=<tavily-key>     \\
         python -m maskills.envs.gaia.tools   \\
             --input data/gaia/test65.jsonl \\
-            --model openai/gpt-4o \\
+            --model gpt-4o \\
             --workers 4 \\
             --out data/gaia/test65_gpt4o_tools.jsonl
 """
@@ -231,13 +231,14 @@ def run_search_tavily(query: str, max_results: int = 5) -> str:
 
 
 # Perplexity Sonar via OpenRouter — grounded web answer with citations.
+# Needs OPENAI_BASE_URL pointed at OpenRouter; the OpenAI API does not serve it.
 _sonar_client = None
 
 
 def _get_sonar_client():
     global _sonar_client
     if _sonar_client is None:
-        _sonar_client = OpenAI()  # same OpenRouter creds; model selects routing
+        _sonar_client = OpenAI()  # same creds as the actor; model selects routing
     return _sonar_client
 
 
@@ -277,8 +278,12 @@ def run_search_sonar(query: str, model: str = "perplexity/sonar") -> str:
         return f"[SONAR ERROR; falling back to Tavily] {type(e).__name__}: {e}\n" + run_search_tavily(query)
 
 
-# Pick search backend via env var (default: sonar).
-_SEARCH_BACKEND = os.environ.get("GAIA_SEARCH_BACKEND", "sonar").lower()
+# Pick search backend via env var. Sonar is only served by OpenRouter, so the
+# default is sonar when OPENAI_BASE_URL points there and tavily otherwise.
+_SEARCH_BACKEND = os.environ.get(
+    "GAIA_SEARCH_BACKEND",
+    "sonar" if "openrouter" in os.environ.get("OPENAI_BASE_URL", "") else "tavily",
+).lower()
 
 
 def run_search(query: str, **kw) -> str:
@@ -558,7 +563,7 @@ def main():
                     help="skill library to run: a directory with a root "
                          "SKILL.md and one sub-directory per sub-skill")
     ap.add_argument("--input", type=str, required=True)
-    ap.add_argument("--model", type=str, default="openai/gpt-4o")
+    ap.add_argument("--model", type=str, default="gpt-4o")
     ap.add_argument("--out", type=str, default="")
     ap.add_argument("--workers", type=int, default=4)
     ap.add_argument("--n", type=int, default=0)

@@ -287,7 +287,7 @@ class CentralizedCritic(BaseCritic):
             "messages": [{"role": "user", "content": prompt}],
         }
         m = self._model.lower()
-        if "o1" in m or "o3" in m:
+        if "o1" in m or "o3" in m or "gpt-5" in m:
             params["max_completion_tokens"] = max_tokens
         else:
             params["max_tokens"] = max_tokens
